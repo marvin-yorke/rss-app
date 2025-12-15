@@ -10,8 +10,9 @@ Personal RSS aggregator with Bun backend and React frontend. Single-user, auth h
   The 1.3+ version is important! If you don't know why, search web for the capabilities added in this release.
 - **Database**: SQLite (bun:sqlite)
 - **Backend**: Bun.serve() with built-in routing
-- **Frontend**: React 19 + Tailwind CSS + shadcn/ui
+- **Frontend**: React 19 + Tailwind CSS v4 + shadcn/ui
 - **Build**: Bun bundler (no Vite)
+- **CSS**: Tailwind v4 via `bun-plugin-tailwind` (configured in bunfig.toml)
 
 ## Project Structure
 
@@ -38,7 +39,7 @@ Personal RSS aggregator with Bun backend and React frontend. Single-user, auth h
 │   └── refresh.ts        # Manual feed refresh CLI
 ├── package.json
 ├── tsconfig.json
-├── tailwind.config.ts
+├── bunfig.toml           # Bun config with Tailwind plugin
 ├── components.json       # shadcn config
 └── Dockerfile
 ```
@@ -123,6 +124,24 @@ SQLite database stored at `./data/rss.db`. Tables:
 - Sanitize all RSS content with DOMPurify before rendering
 - Use shadcn/ui components from `@/components/ui/`
 - API handlers return JSON with consistent error format: `{error: string}`
+
+## Bun.serve() Notes
+
+**Important**: When using `Bun.serve()` with HTML imports for frontend bundling:
+
+1. Import HTML files and use them in `routes`: `import homepage from "../web/index.html"`
+2. Set `development: true` to enable bundler mode with HMR
+3. **Do NOT use a custom `fetch` handler** that catches all routes - it will intercept Bun's internal `/_bun/*` bundler routes and break asset transformation
+4. Use `"/*": homepage` in routes for SPA fallback instead of a fetch handler
+5. CSS must be imported in TypeScript (`import "../styles/globals.css"`) - Bun's bundler will process it
+
+## Tailwind v4 Notes
+
+- Uses `@import "tailwindcss"` instead of `@tailwind base/components/utilities`
+- Custom theme colors go in `@theme { }` block (not `tailwind.config.ts`)
+- No `tailwind.config.ts` or `postcss.config.js` needed
+- Plugin configured in `bunfig.toml` under `[serve.static]`
+- Use `@source` directive in CSS if automatic class detection misses files
 
 ## Version Control
 

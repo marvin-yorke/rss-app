@@ -16,8 +16,10 @@ setInterval(async () => {
 
 const server = Bun.serve({
   port: PORT,
+  development: true,
   routes: {
     "/": homepage,
+    "/*": homepage,
 
     "/api/feeds": {
       GET: handleGetFeeds,
@@ -46,18 +48,6 @@ const server = Bun.serve({
         return Response.json(result)
       },
     },
-  },
-
-  fetch(req) {
-    const url = new URL(req.url)
-
-    // API 404
-    if (url.pathname.startsWith("/api/")) {
-      return Response.json({ error: "Not found" }, { status: 404 })
-    }
-
-    // SPA fallback - serve index.html for all other routes
-    return new Response(Bun.file("web/index.html"))
   },
 })
 
