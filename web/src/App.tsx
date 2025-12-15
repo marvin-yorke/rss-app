@@ -1,0 +1,262 @@
+import { useState, useEffect } from "react"
+import DOMPurify from "dompurify"
+
+interface Feed {
+  id: number
+  url: string
+  title: string | null
+  site_url: string | null
+}
+
+interface Article {
+  id: number
+  feed_id: number
+  guid: string
+  url: string | null
+  title: string | null
+  author: string | null
+  content: string | null
+  published_at: string | null
+  is_read: number
+  feed_title: string | null
+}
+
+interface Pagination {
+  page: number
+  limit: number
+  total: number
+  totalPages: number
+}
+
+export function App() {
+  const [feeds, setFeeds] = useState<Feed[]>([])
+  const [articles, setArticles] = useState<Article[]>([])
+  const [pagination, setPagination] = useState<Pagination | null>(null)
+  const [selectedArticle, setSelectedArticle] = useState<Article | null>(null)
+  const [newFeedUrl, setNewFeedUrl] = useState("")
+  const [loading, setLoading] = useState(false)
+
+  const fetchFeeds = async () => {
+    const res = await fetch("/api/feeds")
+    const data = await res.json()
+    setFeeds(data)
+  }
+
+  const fetchArticles = async (page = 1) => {
+    const res = await fetch(`/api/articles?page=${page}&limit=20`)
+    const data = await res.json()
+    setArticles(data.articles)
+    setPagination(data.pagination)
+  }
+
+  const addFeed = async (e: React.FormEvent) => {
+    e.preventDefault()
+    if (!newFeedUrl.trim()) return
+
+    setLoading(true)
+    try {
+      const res = await fetch("/api/feeds", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ url: newFeedUrl }),
+      })
+      if (res.ok) {
+        setNewFeedUrl("")
+        await fetchFeeds()
+        await fetchArticles()
+      }
+    } finally {
+      setLoading(false)
+    }
+  }
+
+  const deleteFeed = async (id: number) => {
+    await fetch(`/api/feeds/${id}`, { method: "DELETE" })
+    await fetchFeeds()
+    await fetchArticles()
+  }
+
+  const toggleRead = async (article: Article) => {
+    const newIsRead = article.is_read === 0
+    await fetch(`/api/articles/${article.id}`, {
+      method: "PATCH",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ is_read: newIsRead }),
+    })
+    setArticles((prev) =>
+      prev.map((a) => (a.id === article.id ? { ...a, is_read: newIsRead ? 1 : 0 } : a))
+    )
+    if (selectedArticle?.id === article.id) {
+      setSelectedArticle({ ...article, is_read: newIsRead ? 1 : 0 })
+    }
+  }
+
+  const markAllRead = async () => {
+    await fetch("/api/articles/mark-read", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ all: true }),
+    })
+    await fetchArticles(pagination?.page || 1)
+  }
+
+  const selectArticle = async (article: Article) => {
+    setSelectedArticle(article)
+    if (article.is_read === 0) {
+      await toggleRead(article)
+    }
+  }
+
+  useEffect(() => {
+    fetchFeeds()
+    fetchArticles()
+  }, [])
+
+  return (
+    <div className="min-h-screen flex">
+      {/* Sidebar */}
+      <aside className="w-64 bg-card border-r border-border p-4 flex flex-col">
+        <h1 className="text-xl font-bold mb-4">RSS Reader</h1>
+
+        {/* Add feed form */}
+        <form onSubmit={addFeed} className="mb-4">
+          <input
+            type="url"
+            placeholder="Feed URL..."
+            value={newFeedUrl}
+            onChange={(e) => setNewFeedUrl(e.target.value)}
+            className="w-full px-3 py-2 bg-input border border-border rounded text-sm"
+            disabled={loading}
+          />
+          <button
+            type="submit"
+            className="w-full mt-2 px-3 py-2 bg-primary text-primary-foreground rounded text-sm font-medium disabled:opacity-50"
+            disabled={loading}
+          >
+            {loading ? "Adding..." : "Add Feed"}
+          </button>
+        </form>
+
+        {/* Feeds list */}
+        <div className="flex-1 overflow-y-auto">
+          <h2 className="text-sm font-medium text-muted-foreground mb-2">Feeds</h2>
+          {feeds.map((feed) => (
+            <div
+              key={feed.id}
+              className="flex items-center justify-between py-2 px-2 rounded hover:bg-secondary group"
+            >
+              <span className="text-sm truncate">{feed.title || feed.url}</span>
+              <button
+                onClick={() => deleteFeed(feed.id)}
+                className="text-muted-foreground hover:text-destructive opacity-0 group-hover:opacity-100"
+              >
+                ×
+              </button>
+            </div>
+          ))}
+        </div>
+      </aside>
+
+      {/* Main content */}
+      <main className="flex-1 flex">
+        {/* Article list */}
+        <div className="w-96 border-r border-border overflow-y-auto">
+          <div className="sticky top-0 bg-background p-4 border-b border-border flex justify-between items-center">
+            <span className="text-sm text-muted-foreground">
+              {pagination?.total || 0} articles
+            </span>
+            <button
+              onClick={markAllRead}
+              className="text-sm text-muted-foreground hover:text-foreground"
+            >
+              Mark all read
+            </button>
+          </div>
+
+          {articles.map((article) => (
+            <div
+              key={article.id}
+              onClick={() => selectArticle(article)}
+              className={`p-4 border-b border-border cursor-pointer hover:bg-secondary ${
+                selectedArticle?.id === article.id ? "bg-secondary" : ""
+              } ${article.is_read ? "opacity-60" : ""}`}
+            >
+              <h3 className="font-medium text-sm line-clamp-2">
+                {article.title || "Untitled"}
+              </h3>
+              <div className="text-xs text-muted-foreground mt-1">
+                {article.feed_title}
+                {article.published_at && (
+                  <> · {new Date(article.published_at).toLocaleDateString()}</>
+                )}
+              </div>
+            </div>
+          ))}
+
+          {/* Pagination */}
+          {pagination && pagination.totalPages > 1 && (
+            <div className="p-4 flex justify-center gap-2">
+              <button
+                onClick={() => fetchArticles(pagination.page - 1)}
+                disabled={pagination.page <= 1}
+                className="px-3 py-1 bg-secondary rounded text-sm disabled:opacity-50"
+              >
+                Prev
+              </button>
+              <span className="px-3 py-1 text-sm">
+                {pagination.page} / {pagination.totalPages}
+              </span>
+              <button
+                onClick={() => fetchArticles(pagination.page + 1)}
+                disabled={pagination.page >= pagination.totalPages}
+                className="px-3 py-1 bg-secondary rounded text-sm disabled:opacity-50"
+              >
+                Next
+              </button>
+            </div>
+          )}
+        </div>
+
+        {/* Reading pane */}
+        <div className="flex-1 overflow-y-auto p-6">
+          {selectedArticle ? (
+            <article>
+              <header className="mb-6">
+                <h1 className="text-2xl font-bold mb-2">
+                  {selectedArticle.title || "Untitled"}
+                </h1>
+                <div className="text-sm text-muted-foreground flex gap-4">
+                  {selectedArticle.author && <span>By {selectedArticle.author}</span>}
+                  {selectedArticle.feed_title && <span>{selectedArticle.feed_title}</span>}
+                  {selectedArticle.published_at && (
+                    <span>{new Date(selectedArticle.published_at).toLocaleString()}</span>
+                  )}
+                </div>
+                {selectedArticle.url && (
+                  <a
+                    href={selectedArticle.url}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="text-sm text-blue-400 hover:text-blue-300 mt-2 inline-block"
+                  >
+                    View original →
+                  </a>
+                )}
+              </header>
+              <div
+                className="article-content"
+                dangerouslySetInnerHTML={{
+                  __html: DOMPurify.sanitize(selectedArticle.content || ""),
+                }}
+              />
+            </article>
+          ) : (
+            <div className="flex items-center justify-center h-full text-muted-foreground">
+              Select an article to read
+            </div>
+          )}
+        </div>
+      </main>
+    </div>
+  )
+}

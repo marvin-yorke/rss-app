@@ -1,0 +1,36 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+@layer base {
+  body {
+    @apply bg-background text-foreground antialiased;
+    font-family: system-ui, -apple-system, sans-serif;
+  }
+}
+
+@layer components {
+  .article-content {
+    @apply max-w-none;
+  }
+
+  .article-content img {
+    @apply max-w-full h-auto rounded;
+  }
+
+  .article-content a {
+    @apply text-blue-400 hover:text-blue-300;
+  }
+
+  .article-content pre {
+    @apply bg-secondary p-4 rounded overflow-x-auto;
+  }
+
+  .article-content code {
+    @apply bg-secondary px-1 py-0.5 rounded text-sm;
+  }
+
+  .article-content blockquote {
+    @apply border-l-4 border-muted pl-4 italic;
+  }
+}

@@ -1,0 +1,25 @@
+{
+  "compilerOptions": {
+    "target": "ESNext",
+    "module": "ESNext",
+    "moduleResolution": "bundler",
+    "strict": true,
+    "skipLibCheck": true,
+    "esModuleInterop": true,
+    "allowSyntheticDefaultImports": true,
+    "forceConsistentCasingInFileNames": true,
+    "resolveJsonModule": true,
+    "isolatedModules": true,
+    "noEmit": true,
+    "jsx": "react-jsx",
+    "lib": ["ESNext", "DOM", "DOM.Iterable"],
+    "types": ["bun"],
+    "baseUrl": ".",
+    "paths": {
+      "@/*": ["./web/src/*"],
+      "@server/*": ["./server/*"]
+    }
+  },
+  "include": ["server/**/*", "web/**/*", "scripts/**/*"],
+  "exclude": ["node_modules", "dist"]
+}
