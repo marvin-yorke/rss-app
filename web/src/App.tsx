@@ -1,5 +1,6 @@
 import { useState, useEffect } from "react"
 import DOMPurify from "dompurify"
+import { formatLocalDate, formatLocalDateTime } from "./lib/datetime"
 
 interface Feed {
   id: number
@@ -187,7 +188,7 @@ export function App() {
               <div className="text-xs text-muted-foreground mt-1">
                 {article.feed_title}
                 {article.published_at && (
-                  <> · {new Date(article.published_at).toLocaleDateString()}</>
+                  <> · {formatLocalDate(article.published_at)}</>
                 )}
               </div>
             </div>
@@ -229,7 +230,7 @@ export function App() {
                   {selectedArticle.author && <span>By {selectedArticle.author}</span>}
                   {selectedArticle.feed_title && <span>{selectedArticle.feed_title}</span>}
                   {selectedArticle.published_at && (
-                    <span>{new Date(selectedArticle.published_at).toLocaleString()}</span>
+                    <span>{formatLocalDateTime(selectedArticle.published_at)}</span>
                   )}
                 </div>
                 {selectedArticle.url && (
