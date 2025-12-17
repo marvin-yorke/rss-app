@@ -114,13 +114,13 @@ export function App() {
   }, [])
 
   return (
-    <div className="min-h-screen flex">
+    <div className="h-screen flex overflow-hidden">
       {/* Sidebar */}
-      <aside className="w-64 bg-card border-r border-border p-4 flex flex-col">
-        <h1 className="text-xl font-bold mb-4">RSS Reader</h1>
+      <aside className="w-64 bg-card border-r border-border p-4 flex flex-col min-h-0">
+        <h1 className="text-xl font-bold mb-4 shrink-0">RSS Reader</h1>
 
         {/* Add feed form */}
-        <form onSubmit={addFeed} className="mb-4">
+        <form onSubmit={addFeed} className="mb-4 shrink-0">
           <input
             type="url"
             placeholder="Feed URL..."
@@ -139,7 +139,7 @@ export function App() {
         </form>
 
         {/* Feeds list */}
-        <div className="flex-1 overflow-y-auto">
+        <div className="flex-1 overflow-y-auto min-h-0">
           <h2 className="text-sm font-medium text-muted-foreground mb-2">Feeds</h2>
           {feeds.map((feed) => (
             <div
@@ -159,10 +159,10 @@ export function App() {
       </aside>
 
       {/* Main content */}
-      <main className="flex-1 flex">
+      <main className="flex-1 flex min-h-0">
         {/* Article list */}
-        <div className="w-96 border-r border-border overflow-y-auto">
-          <div className="sticky top-0 bg-background p-4 border-b border-border flex justify-between items-center">
+        <div className="w-96 border-r border-border flex flex-col min-h-0">
+          <div className="bg-background p-4 border-b border-border flex justify-between items-center shrink-0">
             <span className="text-sm text-muted-foreground">
               {pagination?.total || 0} articles
             </span>
@@ -174,52 +174,54 @@ export function App() {
             </button>
           </div>
 
-          {articles.map((article) => (
-            <div
-              key={article.id}
-              onClick={() => selectArticle(article)}
-              className={`p-4 border-b border-border cursor-pointer hover:bg-secondary ${
-                selectedArticle?.id === article.id ? "bg-secondary" : ""
-              } ${article.is_read ? "opacity-60" : ""}`}
-            >
-              <h3 className="font-medium text-sm line-clamp-2">
-                {article.title || "Untitled"}
-              </h3>
-              <div className="text-xs text-muted-foreground mt-1">
-                {article.feed_title}
-                {article.published_at && (
-                  <> · {formatLocalDate(article.published_at)}</>
-                )}
+          <div className="flex-1 overflow-y-auto min-h-0">
+            {articles.map((article) => (
+              <div
+                key={article.id}
+                onClick={() => selectArticle(article)}
+                className={`p-4 border-b border-border cursor-pointer hover:bg-secondary ${
+                  selectedArticle?.id === article.id ? "bg-secondary" : ""
+                } ${article.is_read ? "opacity-60" : ""}`}
+              >
+                <h3 className="font-medium text-sm line-clamp-2">
+                  {article.title || "Untitled"}
+                </h3>
+                <div className="text-xs text-muted-foreground mt-1">
+                  {article.feed_title}
+                  {article.published_at && (
+                    <> · {formatLocalDate(article.published_at)}</>
+                  )}
+                </div>
               </div>
-            </div>
-          ))}
+            ))}
 
-          {/* Pagination */}
-          {pagination && pagination.totalPages > 1 && (
-            <div className="p-4 flex justify-center gap-2">
-              <button
-                onClick={() => fetchArticles(pagination.page - 1)}
-                disabled={pagination.page <= 1}
-                className="px-3 py-1 bg-secondary rounded text-sm disabled:opacity-50"
-              >
-                Prev
-              </button>
-              <span className="px-3 py-1 text-sm">
-                {pagination.page} / {pagination.totalPages}
-              </span>
-              <button
-                onClick={() => fetchArticles(pagination.page + 1)}
-                disabled={pagination.page >= pagination.totalPages}
-                className="px-3 py-1 bg-secondary rounded text-sm disabled:opacity-50"
-              >
-                Next
-              </button>
-            </div>
-          )}
+            {/* Pagination */}
+            {pagination && pagination.totalPages > 1 && (
+              <div className="p-4 flex justify-center gap-2">
+                <button
+                  onClick={() => fetchArticles(pagination.page - 1)}
+                  disabled={pagination.page <= 1}
+                  className="px-3 py-1 bg-secondary rounded text-sm disabled:opacity-50"
+                >
+                  Prev
+                </button>
+                <span className="px-3 py-1 text-sm">
+                  {pagination.page} / {pagination.totalPages}
+                </span>
+                <button
+                  onClick={() => fetchArticles(pagination.page + 1)}
+                  disabled={pagination.page >= pagination.totalPages}
+                  className="px-3 py-1 bg-secondary rounded text-sm disabled:opacity-50"
+                >
+                  Next
+                </button>
+              </div>
+            )}
+          </div>
         </div>
 
         {/* Reading pane */}
-        <div className="flex-1 overflow-y-auto p-6">
+        <div className="flex-1 overflow-y-auto min-h-0 p-6">
           {selectedArticle ? (
             <article>
               <header className="mb-6">
