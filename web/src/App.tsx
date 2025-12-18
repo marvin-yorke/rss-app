@@ -1,12 +1,43 @@
-import { useState, useEffect } from "react"
+import { useState, useEffect, type SyntheticEvent } from "react"
 import DOMPurify from "dompurify"
 import { formatLocalDate, formatLocalDateTime } from "./lib/datetime"
+
+function FeedIcon({ url, className = "" }: { url: string | null; className?: string }) {
+  const [error, setError] = useState(false)
+
+  if (!url || error) {
+    // Fallback RSS icon
+    return (
+      <svg
+        className={`text-muted-foreground ${className}`}
+        viewBox="0 0 24 24"
+        fill="currentColor"
+        aria-hidden="true"
+      >
+        <path d="M6.18 15.64a2.18 2.18 0 0 1 2.18 2.18C8.36 19 7.38 20 6.18 20C5 20 4 19 4 17.82a2.18 2.18 0 0 1 2.18-2.18M4 4.44A15.56 15.56 0 0 1 19.56 20h-2.83A12.73 12.73 0 0 0 4 7.27V4.44m0 5.66a9.9 9.9 0 0 1 9.9 9.9h-2.83A7.07 7.07 0 0 0 4 12.93V10.1Z" />
+      </svg>
+    )
+  }
+
+  return (
+    <img
+      src={url}
+      alt=""
+      className={className}
+      onError={(e: SyntheticEvent<HTMLImageElement>) => {
+        e.currentTarget.style.display = "none"
+        setError(true)
+      }}
+    />
+  )
+}
 
 interface Feed {
   id: number
   url: string
   title: string | null
   site_url: string | null
+  favicon_url: string | null
 }
 
 interface Article {
@@ -20,6 +51,7 @@ interface Article {
   published_at: string | null
   is_read: number
   feed_title: string | null
+  feed_favicon_url: string | null
 }
 
 interface Pagination {
@@ -146,10 +178,13 @@ export function App() {
               key={feed.id}
               className="flex items-center justify-between py-2 px-2 rounded hover:bg-secondary group"
             >
-              <span className="text-sm truncate">{feed.title || feed.url}</span>
+              <div className="flex items-center gap-2 min-w-0 flex-1">
+                <FeedIcon url={feed.favicon_url} className="w-4 h-4 shrink-0" />
+                <span className="text-sm truncate">{feed.title || feed.url}</span>
+              </div>
               <button
                 onClick={() => deleteFeed(feed.id)}
-                className="text-muted-foreground hover:text-destructive opacity-0 group-hover:opacity-100"
+                className="text-muted-foreground hover:text-destructive opacity-0 group-hover:opacity-100 shrink-0 ml-2"
               >
                 ×
               </button>
@@ -186,10 +221,11 @@ export function App() {
                 <h3 className="font-medium text-sm line-clamp-2">
                   {article.title || "Untitled"}
                 </h3>
-                <div className="text-xs text-muted-foreground mt-1">
-                  {article.feed_title}
+                <div className="text-xs text-muted-foreground mt-1 flex items-center gap-1">
+                  <FeedIcon url={article.feed_favicon_url} className="w-3 h-3 shrink-0" />
+                  <span>{article.feed_title}</span>
                   {article.published_at && (
-                    <> · {formatLocalDate(article.published_at)}</>
+                    <span> · {formatLocalDate(article.published_at)}</span>
                   )}
                 </div>
               </div>
@@ -228,9 +264,14 @@ export function App() {
                 <h1 className="text-2xl font-bold mb-2">
                   {selectedArticle.title || "Untitled"}
                 </h1>
-                <div className="text-sm text-muted-foreground flex gap-4">
+                <div className="text-sm text-muted-foreground flex gap-4 items-center">
                   {selectedArticle.author && <span>By {selectedArticle.author}</span>}
-                  {selectedArticle.feed_title && <span>{selectedArticle.feed_title}</span>}
+                  {selectedArticle.feed_title && (
+                    <span className="flex items-center gap-1.5">
+                      <FeedIcon url={selectedArticle.feed_favicon_url} className="w-4 h-4" />
+                      {selectedArticle.feed_title}
+                    </span>
+                  )}
                   {selectedArticle.published_at && (
                     <span>{formatLocalDateTime(selectedArticle.published_at)}</span>
                   )}

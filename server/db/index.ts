@@ -10,6 +10,7 @@ export interface Feed {
   url: string
   title: string | null
   site_url: string | null
+  favicon_url: string | null
   created_at: string
   last_fetched_at: string | null
   error_count: number
@@ -30,6 +31,7 @@ export interface Article {
 
 export interface ArticleWithFeed extends Article {
   feed_title: string | null
+  feed_favicon_url: string | null
 }
 
 export function getAllFeeds(): Feed[] {
@@ -49,7 +51,7 @@ export function createFeed(url: string, title?: string, siteUrl?: string): Feed 
 
 type SQLValue = string | number | null
 
-export function updateFeed(id: number, updates: Partial<Pick<Feed, "title" | "site_url" | "last_fetched_at" | "error_count">>): void {
+export function updateFeed(id: number, updates: Partial<Pick<Feed, "title" | "site_url" | "favicon_url" | "last_fetched_at" | "error_count">>): void {
   const fields: string[] = []
   const values: SQLValue[] = []
 
@@ -60,6 +62,10 @@ export function updateFeed(id: number, updates: Partial<Pick<Feed, "title" | "si
   if (updates.site_url !== undefined) {
     fields.push("site_url = ?")
     values.push(updates.site_url)
+  }
+  if (updates.favicon_url !== undefined) {
+    fields.push("favicon_url = ?")
+    values.push(updates.favicon_url)
   }
   if (updates.last_fetched_at !== undefined) {
     fields.push("last_fetched_at = ?")
@@ -85,7 +91,7 @@ export function getArticles(page: number = 1, limit: number = 20): { articles: A
   const offset = (page - 1) * limit
   
   const articles = db.query(`
-    SELECT a.*, f.title as feed_title
+    SELECT a.*, f.title as feed_title, f.favicon_url as feed_favicon_url
     FROM articles a
     JOIN feeds f ON a.feed_id = f.id
     ORDER BY a.published_at DESC, a.created_at DESC

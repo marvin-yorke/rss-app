@@ -3,6 +3,7 @@ CREATE TABLE IF NOT EXISTS feeds (
     url TEXT NOT NULL UNIQUE,
     title TEXT,
     site_url TEXT,
+    favicon_url TEXT,
     created_at TEXT NOT NULL DEFAULT (datetime('now')),
     last_fetched_at TEXT,
     error_count INTEGER NOT NULL DEFAULT 0

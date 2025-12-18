@@ -1,15 +1,25 @@
 import Parser from "rss-parser"
-import { getAllFeeds, upsertArticle, updateFeed } from "../db"
+import { getAllFeeds, getFeedById, upsertArticle, updateFeed } from "../db"
+import { fetchFaviconUrl } from "./favicon"
 
 const parser = new Parser()
 
 export async function fetchFeed(feedId: number, feedUrl: string): Promise<{ success: boolean; itemCount: number }> {
   try {
     const feed = await parser.parseURL(feedUrl)
+    const siteUrl = feed.link || null
+
+    // Fetch favicon if we have a site URL and don't have one cached yet
+    let faviconUrl: string | null = null
+    const existingFeed = getFeedById(feedId)
+    if (siteUrl && !existingFeed?.favicon_url) {
+      faviconUrl = await fetchFaviconUrl(siteUrl)
+    }
 
     updateFeed(feedId, {
       title: feed.title || null,
-      site_url: feed.link || null,
+      site_url: siteUrl,
+      favicon_url: faviconUrl ?? existingFeed?.favicon_url ?? null,
       last_fetched_at: new Date().toISOString(),
       error_count: 0,
     })
